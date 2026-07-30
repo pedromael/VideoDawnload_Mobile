@@ -56,25 +56,29 @@ export const getFileNameFromUrl = (url) => {
   }
 };
 
-export const getRemoteSize = async (url) => {
-  try {
-    const response = await fetch(url, { method: 'HEAD' });
-    const sizeHeader = response.headers.get('content-length');
-    if (!sizeHeader) return null;
-    const parsed = Number(sizeHeader);
-    return Number.isNaN(parsed) ? null : parsed;
-  } catch {
-    try {
-      const rangeResponse = await fetch(url, {
-        method: 'GET',
-        headers: { Range: 'bytes=0-0' },
-      });
-      const contentRange = rangeResponse.headers.get('content-range');
-      if (!contentRange) return null;
-      const total = Number((contentRange.split('/')[1] || '').trim());
-      return Number.isNaN(total) ? null : total;
-    } catch {
-      return null;
-    }
-  }
+export const formatDuration = (seconds) => {
+  if (!seconds || seconds <= 0) return '';
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  return `${m}:${String(s).padStart(2, '0')}`;
+};
+
+export const detectPlatform = (url) => {
+  const lower = url.toLowerCase();
+  if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'YouTube';
+  if (lower.includes('vimeo.com')) return 'Vimeo';
+  if (lower.includes('dailymotion.com')) return 'Dailymotion';
+  if (lower.includes('twitch.tv')) return 'Twitch';
+  if (lower.includes('facebook.com') || lower.includes('fb.watch')) return 'Facebook';
+  if (lower.includes('instagram.com')) return 'Instagram';
+  if (lower.includes('tiktok.com')) return 'TikTok';
+  if (lower.includes('twitter.com') || lower.includes('x.com')) return 'X';
+  return 'Direct';
+};
+
+export const formatSpeed = (bytesPerSecond) => {
+  if (!bytesPerSecond || bytesPerSecond <= 0) return '';
+  return `${formatBytes(bytesPerSecond)}/s`;
 };

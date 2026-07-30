@@ -1,123 +1,196 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useEffect } from 'react';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 export default function DownloadOptionsSheet({
   visible,
   isPreparing,
+  videoInfo,
   options,
   onClose,
   onSelectOption,
-  onUnsupportedOption,
 }) {
+  const slideUp = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (visible) {
+      Animated.spring(slideUp, {
+        toValue: 1,
+        friction: 9,
+        tension: 80,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.timing(slideUp, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [visible, slideUp]);
+
   if (!visible) return null;
 
-  return (
-    <View style={styles.optionsSheet}>
-      <View style={styles.optionsHeader}>
-        <Text style={styles.optionsTitle}>Qualidade disponível</Text>
-        <Pressable onPress={onClose}>
-          <Text style={styles.closeText}>Fechar</Text>
-        </Pressable>
-      </View>
+  const translateY = slideUp.interpolate({
+    inputRange: [0, 1],
+    outputRange: [200, 0],
+  });
 
-      {isPreparing ? (
-        <View style={styles.optionsLoading}>
-          <ActivityIndicator color="#ffffff" size="small" />
-          <Text style={styles.optionsLoadingText}>Buscando qualidade e tamanho...</Text>
-        </View>
-      ) : (
-        <View style={styles.optionsList}>
-          {options.map((option) => (
-            <Pressable
-              key={option.id}
-              style={[styles.optionItem, option.isUnsupported && styles.optionItemDisabled]}
-              onPress={() => {
-                if (option.isUnsupported) {
-                  onUnsupportedOption?.(option);
-                  return;
-                }
-                onSelectOption(option);
-              }}
-            >
-              <Text style={styles.optionQuality}>{option.quality}</Text>
-              <Text style={styles.optionSize}>{option.sizeText}</Text>
-            </Pressable>
-          ))}
-          {options.length === 0 ? (
-            <Text style={styles.optionsEmpty}>Sem opções de vídeo disponíveis.</Text>
-          ) : null}
-        </View>
-      )}
+  return (
+    <View style={styles.overlay} pointerEvents="box-none">
+      <Pressable style={styles.backdrop} onPress={onClose} />
+      <Animated.View style={[styles.sheet, { transform: [{ translateY }] }]}>
+        <View style={styles.handle} />
+
+        {videoInfo ? (
+          <View style={styles.infoRow}>
+            <Text numberOfLines={1} style={styles.videoTitle}>
+              {videoInfo.title}
+            </Text>
+            {videoInfo.platform ? (
+              <Text style={styles.platform}>{videoInfo.platform}</Text>
+            ) : null}
+          </View>
+        ) : null}
+
+        <Text style={styles.sectionTitle}>Qualidade disponível</Text>
+
+        {isPreparing ? (
+          <View style={styles.loading}>
+            <ActivityIndicator color="#60a5fa" size="small" />
+            <Text style={styles.loadingText}>Analisando formatos...</Text>
+          </View>
+        ) : (
+          <View style={styles.optionsList}>
+            {options.length === 0 ? (
+              <Text style={styles.emptyText}>Nenhum formato disponível para download via API.</Text>
+            ) : (
+              options.map((opt, index) => (
+                <Pressable
+                  key={`${opt.formatId}-${index}`}
+                  style={styles.option}
+                  onPress={() => onSelectOption(opt)}
+                >
+                  <Text style={styles.optionQuality}>
+                    {opt.formatNote || `${opt.height || '?'}p`}
+                  </Text>
+                  <Text style={styles.optionMeta}>
+                    {opt.filesizeText || 'Tamanho desconhecido'}
+                    {opt.ext ? ` • ${opt.ext.toUpperCase()}` : ''}
+                  </Text>
+                </Pressable>
+              ))
+            )}
+          </View>
+        )}
+
+        <Pressable style={styles.cancelBtn} onPress={onClose}>
+          <Text style={styles.cancelText}>Cancelar</Text>
+        </Pressable>
+      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  optionsSheet: {
-    position: 'absolute',
-    left: 10,
-    right: 10,
-    bottom: 64,
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'flex-end',
+    zIndex: 50,
+    elevation: 50,
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  sheet: {
     backgroundColor: '#1b1f27',
-    borderRadius: 12,
-    padding: 12,
-    maxHeight: 190,
-    zIndex: 36,
-    elevation: 36,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 16,
+    paddingBottom: 32,
+    maxHeight: '70%',
   },
-  optionsHeader: {
+  handle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#4a4f58',
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+  infoRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    justifyContent: 'space-between',
+    marginBottom: 12,
   },
-  optionsTitle: {
+  videoTitle: {
     color: '#fff',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  closeText: {
-    color: '#93c5fd',
+    fontSize: 14,
     fontWeight: '600',
+    flex: 1,
+    marginRight: 8,
   },
-  optionsLoading: {
+  platform: {
+    color: '#60a5fa',
+    fontSize: 11,
+    fontWeight: '500',
+    backgroundColor: '#2a2f38',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  sectionTitle: {
+    color: '#d1d6de',
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  loading: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    paddingVertical: 16,
   },
-  optionsLoadingText: {
-    color: '#d1d6de',
+  loadingText: {
+    color: '#8b8f98',
     fontSize: 13,
   },
   optionsList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 8,
+    gap: 6,
+    maxHeight: 250,
   },
-  optionItem: {
+  emptyText: {
+    color: '#8b8f98',
+    fontSize: 13,
+    textAlign: 'center',
+    paddingVertical: 16,
+  },
+  option: {
     backgroundColor: '#2a2f38',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 12,
-    width: '49%',
-    minHeight: 72,
-    justifyContent: 'center',
-  },
-  optionItemDisabled: {
-    opacity: 0.5,
+    borderRadius: 10,
+    padding: 12,
   },
   optionQuality: {
     color: '#fff',
     fontWeight: '700',
     fontSize: 14,
-    marginBottom: 4,
+    marginBottom: 2,
   },
-  optionSize: {
-    color: '#c8ced8',
+  optionMeta: {
+    color: '#8b8f98',
     fontSize: 12,
   },
-  optionsEmpty: {
-    color: '#c8ced8',
-    fontSize: 13,
+  cancelBtn: {
+    marginTop: 12,
+    alignItems: 'center',
+    paddingVertical: 12,
+    backgroundColor: '#2a2f38',
+    borderRadius: 10,
+  },
+  cancelText: {
+    color: '#93c5fd',
+    fontWeight: '600',
+    fontSize: 14,
   },
 });

@@ -1,46 +1,68 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-export default function BottomNav({ appPage, runningDownloads, setAppPage }) {
+const tabs = [
+  { key: 'browser', label: 'Navegador', icon: '🌐' },
+  { key: 'downloads', label: 'Downloads', icon: '⬇' },
+  { key: 'history', label: 'Histórico', icon: '📋' },
+  { key: 'library', label: 'Biblioteca', icon: '📁' },
+  { key: 'settings', label: 'Ajustes', icon: '⚙' },
+];
+
+export default function BottomNav({ appPage, setAppPage, runningDownloads }) {
   return (
     <View style={styles.bottomNav}>
-      <Pressable
-        style={[styles.bottomNavItem, appPage === 'browser' && styles.bottomNavItemActive]}
-        onPress={() => setAppPage('browser')}
-      >
-        <Text style={styles.bottomNavText}>Navegador</Text>
-      </Pressable>
-      <Pressable
-        style={[styles.bottomNavItem, appPage === 'downloads' && styles.bottomNavItemActive]}
-        onPress={() => setAppPage('downloads')}
-      >
-        <Text style={styles.bottomNavText}>Downloads ({runningDownloads})</Text>
-      </Pressable>
+      {tabs.map((tab) => (
+        <Pressable
+          key={tab.key}
+          style={[styles.item, appPage === tab.key && styles.itemActive]}
+          onPress={() => setAppPage(tab.key)}
+        >
+          <Text style={styles.icon}>
+            {tab.key === 'downloads' && runningDownloads > 0
+              ? '🔽'
+              : tab.icon}
+          </Text>
+          <Text style={[styles.label, appPage === tab.key && styles.labelActive]}>
+            {tab.key === 'downloads' && runningDownloads > 0
+              ? `${tab.label} (${runningDownloads})`
+              : tab.label}
+          </Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   bottomNav: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 56,
+    height: 64,
     backgroundColor: '#1b1f27',
     borderTopWidth: 1,
     borderTopColor: '#2a2f38',
     flexDirection: 'row',
+    paddingBottom: 4,
   },
-  bottomNavItem: {
+  item: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 6,
   },
-  bottomNavItemActive: {
-    backgroundColor: '#2a2f38',
+  itemActive: {
+    borderTopWidth: 2,
+    borderTopColor: '#2f6bff',
   },
-  bottomNavText: {
-    color: '#fff',
+  icon: {
+    fontSize: 18,
+    marginBottom: 2,
+  },
+  label: {
+    color: '#8b8f98',
+    fontSize: 10,
+    fontWeight: '500',
+  },
+  labelActive: {
+    color: '#60a5fa',
     fontWeight: '600',
   },
 });

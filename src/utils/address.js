@@ -16,3 +16,11 @@ export const normalizeAddress = (raw) => {
   }
   return `https://www.google.com/search?q=${encodeURIComponent(value)}`;
 };
+
+export const extractDomain = (url) => {
+  try {
+    return new URL(url).hostname.replace('www.', '');
+  } catch {
+    return url;
+  }
+};
