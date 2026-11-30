@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useCallback, useState } from 'react';
 import { defaultSettings } from '../models';
 import { storageService } from '../services/storageService';
 import { downloadManager } from '../download/downloadManager';
@@ -23,18 +23,20 @@ function settingsReducer(state, action) {
 
 export function SettingsProvider({ children }) {
   const [settings, dispatch] = useReducer(settingsReducer, defaultSettings);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   useEffect(() => {
     storageService.settings.load().then((saved) => {
       if (saved) {
         dispatch({ type: 'RESTORE', payload: saved });
       }
+      setHasLoaded(true);
     });
   }, []);
 
   useEffect(() => {
-    storageService.settings.save(settings);
-  }, [settings]);
+    if (hasLoaded) storageService.settings.save(settings);
+  }, [hasLoaded, settings]);
 
   useEffect(() => {
     downloadManager.setMaxSimultaneous(settings.maxSimultaneousDownloads);

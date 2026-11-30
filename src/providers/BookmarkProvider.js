@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useCallback, useState } from 'react';
 import { createBookmark } from '../models';
 import { storageService } from '../services/storageService';
 
@@ -21,18 +21,18 @@ function bookmarkReducer(state, action) {
 
 export function BookmarkProvider({ children }) {
   const [bookmarks, dispatch] = useReducer(bookmarkReducer, []);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   useEffect(() => {
     storageService.bookmarks.load().then((saved) => {
-      if (saved?.length > 0) {
-        dispatch({ type: 'RESTORE', payload: saved });
-      }
+      dispatch({ type: 'RESTORE', payload: saved || [] });
+      setHasLoaded(true);
     });
   }, []);
 
   useEffect(() => {
-    storageService.bookmarks.save(bookmarks);
-  }, [bookmarks]);
+    if (hasLoaded) storageService.bookmarks.save(bookmarks);
+  }, [hasLoaded, bookmarks]);
 
   const addBookmark = useCallback(({ url, title, favicon }) => {
     const existing = bookmarks.find((b) => b.url === url);

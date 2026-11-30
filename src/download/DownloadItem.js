@@ -1,5 +1,5 @@
 import { Image, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { formatBytes, formatDuration, detectPlatform, formatSpeed } from '../utils/video';
+import { detectPlatform } from '../utils/video';
 
 const statusConfig = {
   pending: { label: 'Pendente', color: '#8b8f98' },
@@ -15,8 +15,8 @@ export default function DownloadItem({ download, onPress, onCancel, onRetry }) {
   const progress = Math.min(Math.max((download.progress || 0), 0), 1);
 
   return (
-    <Pressable style={styles.container} onPress={() => onPress?.(download)}>
-      <View style={styles.mainRow}>
+    <View style={styles.container}>
+      <Pressable style={styles.mainRow} onPress={() => onPress?.(download)}>
         {download.thumbnail ? (
           <Image source={{ uri: download.thumbnail }} style={styles.thumbnail} />
         ) : (
@@ -42,7 +42,7 @@ export default function DownloadItem({ download, onPress, onCancel, onRetry }) {
             ) : null}
           </View>
         </View>
-      </View>
+      </Pressable>
 
       {download.status === 'downloading' || download.status === 'pending' || download.status === 'queued' ? (
         <View style={styles.progressSection}>
@@ -82,7 +82,10 @@ export default function DownloadItem({ download, onPress, onCancel, onRetry }) {
           <Pressable
             style={styles.actionBtn}
             onPress={() => {
-              Share.share({ url: download.url, message: download.title || download.url });
+              Share.share({
+                url: download.localUri || download.url,
+                message: download.title || download.localUri || download.url,
+              });
             }}
           >
             <Text style={styles.actionBtnText}>Compartilhar</Text>
@@ -92,7 +95,15 @@ export default function DownloadItem({ download, onPress, onCancel, onRetry }) {
           </Pressable>
         </View>
       ) : null}
-    </Pressable>
+      {download.librarySaveError ? (
+        <Text style={styles.warning}>
+          Problema ao guardar na biblioteca de multimédia: {download.librarySaveError}
+        </Text>
+      ) : null}
+      {download.status === 'error' && download.error ? (
+        <Text style={styles.error}>{download.error}</Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -210,5 +221,15 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 12,
     fontWeight: '600',
+  },
+  warning: {
+    color: '#f59e0b',
+    fontSize: 11,
+    marginTop: 6,
+  },
+  error: {
+    color: '#ef4444',
+    fontSize: 11,
+    marginTop: 6,
   },
 });

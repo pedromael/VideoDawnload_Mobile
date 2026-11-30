@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { useTabs } from '../providers/TabsProvider';
 import { useDownloads } from '../providers/DownloadsProvider';
@@ -41,7 +41,6 @@ export default function BrowserScreen() {
   const [options, setOptions] = useState([]);
   const [canGoBack, setCanGoBack] = useState(false);
   const [canGoForward, setCanGoForward] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     if (activeTab) {
@@ -86,7 +85,6 @@ export default function BrowserScreen() {
       setAddress(nav.url);
       setCanGoBack(nav.canGoBack);
       setCanGoForward(nav.canGoForward);
-      setIsLoading(nav.loading);
     },
     [updateTab, activeTab?.title]
   );
@@ -101,20 +99,17 @@ export default function BrowserScreen() {
           return;
         }
         if (data?.type !== 'videos' || !Array.isArray(data.payload)) return;
-        updateTab((tab) => {
-          const existing = tab.videoLinks || [];
-          const map = new Map(existing.map((item) => [item.url, item]));
-          data.payload.forEach((item) => {
-            if (!item?.url) return;
-            const prev = map.get(item.url) || {};
-            map.set(item.url, { ...prev, ...item, url: item.url });
-          });
-          const merged = Array.from(map.values());
-          return {
-            ...tab,
-            videoLinks: merged,
-            detectedVideoUrl: merged[merged.length - 1]?.url || tab.detectedVideoUrl,
-          };
+        const existing = activeTab?.videoLinks || [];
+        const map = new Map(existing.map((item) => [item.url, item]));
+        data.payload.forEach((item) => {
+          if (!item?.url) return;
+          const previous = map.get(item.url) || {};
+          map.set(item.url, { ...previous, ...item, url: item.url });
+        });
+        const merged = Array.from(map.values());
+        updateTab({
+          videoLinks: merged,
+          detectedVideoUrl: merged[merged.length - 1]?.url || activeTab?.detectedVideoUrl,
         });
         const lastVideo = data.payload[data.payload.length - 1];
         if (lastVideo?.url) {
@@ -128,7 +123,7 @@ export default function BrowserScreen() {
         // ignore
       }
     },
-    [updateTab, addItem, activeTab?.title]
+    [updateTab, addItem, activeTab?.title, activeTab?.videoLinks, activeTab?.detectedVideoUrl]
   );
 
   const handleBack = useCallback(() => {
@@ -169,8 +164,14 @@ export default function BrowserScreen() {
       try {
         const info = await fetchVideoInfo(activeTab.detectedVideoUrl);
         setVideoInfo(info);
-        const displayOptions = (info.videoFormats?.length > 0 ? info.videoFormats : info.formats)
-          .filter((f) => f.vcodec && f.vcodec !== 'none')
+        const displayOptions = info.formats
+          .filter(
+            (format) =>
+              format.vcodec &&
+              format.vcodec !== 'none' &&
+              format.acodec &&
+              format.acodec !== 'none'
+          )
           .sort((a, b) => (b.height || 0) - (a.height || 0));
         setOptions(displayOptions);
       } catch (error) {

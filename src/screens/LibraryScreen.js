@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Image, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useDownloads } from '../providers/DownloadsProvider';
-import { formatBytes, detectPlatform, formatDuration } from '../utils/video';
+import { formatBytes, detectPlatform } from '../utils/video';
 import EmptyState from '../components/EmptyState';
 
 const sortOptions = [
@@ -39,7 +39,10 @@ function LibraryItem({ item }) {
       <Pressable
         style={styles.shareBtn}
         onPress={() => {
-          Share.share({ url: item.url, message: item.title || item.url });
+          Share.share({
+            url: item.localUri || item.url,
+            message: item.title || item.localUri || item.url,
+          });
         }}
       >
         <Text style={styles.shareIcon}>↗</Text>

@@ -1,3 +1,5 @@
+import { isValidHttpUrl } from './address';
+
 export const formatBytes = (bytes) => {
   if (!bytes || Number.isNaN(bytes) || bytes <= 0) return 'Tamanho desconhecido';
   const units = ['B', 'KB', 'MB', 'GB'];
@@ -33,26 +35,23 @@ export const detectQualityFromMeta = (entry, index) => {
 };
 
 export const isUnsupportedDownloadUrl = (url) => {
-  const lower = String(url || '').toLowerCase();
-  return (
-    lower.startsWith('blob:') ||
-    lower.startsWith('data:') ||
-    lower.includes('.m3u8') ||
-    lower.includes('.mpd')
-  );
+  if (!isValidHttpUrl(String(url || ''))) return true;
+  const pathname = new URL(url).pathname.toLowerCase();
+  return /\.(m3u8|mpd)$/.test(pathname);
 };
 
 export const getFileNameFromUrl = (url) => {
   try {
     const parsed = new URL(url);
-    const pathname = parsed.pathname || '';
-    const lastPart = pathname.split('/').pop();
-    if (lastPart && lastPart.includes('.')) {
-      return lastPart;
-    }
-    return `video-${Date.now()}.mp4`;
+    const lastPart = decodeURIComponent(parsed.pathname.split('/').pop() || '');
+    const safeName = lastPart
+      .replace(/[^a-zA-Z0-9._-]/g, '_')
+      .replace(/^\.+/, '')
+      .replace(/\.{2,}/g, '_')
+      .slice(-120);
+    return safeName || `download-${Date.now()}`;
   } catch {
-    return `video-${Date.now()}.mp4`;
+    return `download-${Date.now()}`;
   }
 };
 
@@ -66,7 +65,7 @@ export const formatDuration = (seconds) => {
 };
 
 export const detectPlatform = (url) => {
-  const lower = url.toLowerCase();
+  const lower = String(url || '').toLowerCase();
   if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'YouTube';
   if (lower.includes('vimeo.com')) return 'Vimeo';
   if (lower.includes('dailymotion.com')) return 'Dailymotion';
