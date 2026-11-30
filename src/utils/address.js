@@ -1,14 +1,25 @@
+export const isValidHttpUrl = (value) => {
+  try {
+    const url = new URL(value);
+    return (
+      (url.protocol === 'http:' || url.protocol === 'https:') &&
+      !!url.hostname &&
+      !url.username &&
+      !url.password
+    );
+  } catch {
+    return false;
+  }
+};
+
 export const isLikelyUrl = (value) => {
-  if (!value || value.includes(' ')) return false;
-  if (/^https?:\/\//i.test(value)) return true;
-  if (/^localhost(?::\d+)?(\/.*)?$/i.test(value)) return true;
-  if (/^\d{1,3}(\.\d{1,3}){3}(?::\d+)?(\/.*)?$/.test(value)) return true;
-  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(?::\d+)?(\/.*)?$/i.test(value)) return true;
-  return false;
+  if (!value || /\s/.test(value)) return false;
+  const candidate = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  return isValidHttpUrl(candidate);
 };
 
 export const normalizeAddress = (raw) => {
-  const value = raw.trim();
+  const value = String(raw || '').trim();
   if (!value) return null;
   if (isLikelyUrl(value)) {
     if (/^https?:\/\//i.test(value)) return value;

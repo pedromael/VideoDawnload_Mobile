@@ -1,22 +1,48 @@
 import { API_BASE_URL, API_ENDPOINTS } from '../core/constants';
+import { Platform } from 'react-native';
 
-class ApiClient {
-  constructor(baseUrl = API_BASE_URL) {
-    this.baseUrl = baseUrl;
+export class ApiClient {
+  constructor(baseUrl) {
+    const configuredUrl = baseUrl || process.env.EXPO_PUBLIC_API_BASE_URL;
+    const defaultUrl =
+      Platform.OS === 'android' ? 'http://10.0.2.2:5000' : API_BASE_URL;
+    this.baseUrl = (configuredUrl || defaultUrl).replace(/\/+$/, '').replace(/\/api$/i, '');
   }
 
   async _request(endpoint, options = {}) {
     const url = `${this.baseUrl}${endpoint}`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 35000);
     const config = {
       headers: { 'Content-Type': 'application/json' },
       ...options,
+      signal: controller.signal,
     };
-    const response = await fetch(url, config);
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error || `Erro HTTP ${response.status}`);
+    try {
+      const response = await fetch(url, config);
+      const body = await response.text();
+      let data;
+      try {
+        data = body ? JSON.parse(body) : {};
+      } catch {
+        throw new Error(
+          response.ok
+            ? 'A API devolveu uma resposta inválida.'
+            : `Erro HTTP ${response.status}`
+        );
+      }
+      if (!response.ok) {
+        throw new Error(data.error || `Erro HTTP ${response.status}`);
+      }
+      return data;
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        throw new Error('A ligação à API excedeu o tempo limite.');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeout);
     }
-    return data;
   }
 
   async health() {

@@ -5,6 +5,17 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "plugins": [
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Permitir que o VideoDanwloader aceda aos vídeos.",
+          "savePhotosPermission": "Permitir que o VideoDanwloader guarde vídeos na biblioteca.",
+          "granularPermissions": ["video"]
+        }
+      ],
+      "./plugins/withLocalApiCleartext"
+    ],
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
@@ -16,6 +27,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.pedromael.videodownloader",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"

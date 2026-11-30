@@ -31,7 +31,7 @@ export default function HistoryScreen() {
       if (item.url) {
         if (item.type === 'video' || item.type === 'download') {
           const videoUrl = item.metadata?.url || item.url;
-          addTab({ url: videoUrl });
+          addTab(videoUrl);
         } else {
           updateTab({ url: item.url, title: item.title });
           setShowTabManager(false);

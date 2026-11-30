@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useCallback, useState } from 'react';
 import { createHistoryItem } from '../models';
 import { storageService } from '../services/storageService';
 import { MAX_HISTORY_ITEMS } from '../core/constants';
@@ -50,18 +50,18 @@ function historyReducer(state, action) {
 
 export function HistoryProvider({ children }) {
   const [state, dispatch] = useReducer(historyReducer, initialState);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   useEffect(() => {
     storageService.history.load().then((saved) => {
-      if (saved?.length > 0) {
-        dispatch({ type: 'RESTORE', payload: saved });
-      }
+      dispatch({ type: 'RESTORE', payload: saved || [] });
+      setHasLoaded(true);
     });
   }, []);
 
   useEffect(() => {
-    storageService.history.save(state.items);
-  }, [state.items]);
+    if (hasLoaded) storageService.history.save(state.items);
+  }, [hasLoaded, state.items]);
 
   const addItem = useCallback((itemData) => {
     const item = createHistoryItem(itemData);

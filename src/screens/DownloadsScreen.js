@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useDownloads } from '../providers/DownloadsProvider';
 import DownloadItem from '../download/DownloadItem';
 import EmptyState from '../components/EmptyState';
 
 export default function DownloadsScreen() {
-  const { downloads, removeDownload, clearCompleted } = useDownloads();
+  const { downloads, removeDownload, retryDownload, clearCompleted } = useDownloads();
   const [filter, setFilter] = useState('all');
 
   const filteredDownloads = downloads.filter((d) => {
@@ -16,19 +16,31 @@ export default function DownloadsScreen() {
   });
 
   const handlePress = useCallback((download) => {
-    // TODO: open file or show details
+    if (download.localUri) {
+      Share.share({ url: download.localUri, message: download.title || download.localUri });
+    }
   }, []);
 
   const handleCancel = useCallback((id) => {
     Alert.alert('Remover', 'Remover este download da lista?', [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Remover', style: 'destructive', onPress: () => removeDownload(id) },
+      {
+        text: 'Remover',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await removeDownload(id);
+          } catch (error) {
+            Alert.alert('Erro', `Não foi possível cancelar o download: ${error.message}`);
+          }
+        },
+      },
     ]);
   }, [removeDownload]);
 
   const handleRetry = useCallback((download) => {
-    // TODO: retry download via API
-  }, []);
+    retryDownload(download);
+  }, [retryDownload]);
 
   const filterTabs = [
     { key: 'all', label: 'Todos' },
