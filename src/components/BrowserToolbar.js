@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { darkTheme } from '../core/theme';
 
 export default function BrowserToolbar({
   address,
@@ -22,26 +23,53 @@ export default function BrowserToolbar({
           style={[styles.navBtn, !canGoBack && styles.navBtnDisabled]}
           onPress={onBack}
           disabled={!canGoBack}
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+          accessibilityState={{ disabled: !canGoBack }}
         >
-          <Text style={[styles.navBtnText, !canGoBack && styles.navBtnTextDisabled]}>◀</Text>
+          <Text style={[styles.navBtnText, !canGoBack && styles.navBtnTextDisabled]}>‹</Text>
         </Pressable>
         <Pressable
           style={[styles.navBtn, !canGoForward && styles.navBtnDisabled]}
           onPress={onForward}
           disabled={!canGoForward}
+          accessibilityRole="button"
+          accessibilityLabel="Avançar"
+          accessibilityState={{ disabled: !canGoForward }}
         >
-          <Text style={[styles.navBtnText, !canGoForward && styles.navBtnTextDisabled]}>▶</Text>
+          <Text style={[styles.navBtnText, !canGoForward && styles.navBtnTextDisabled]}>›</Text>
         </Pressable>
-        <Pressable style={styles.navBtn} onPress={onReload}>
-          <Text style={styles.navBtnText}>🔄</Text>
+        <Pressable
+          style={styles.navBtn}
+          onPress={onReload}
+          accessibilityRole="button"
+          accessibilityLabel="Recarregar página"
+        >
+          <Text style={styles.navBtnText}>↻</Text>
         </Pressable>
-        <Pressable style={styles.navBtn} onPress={onHome}>
-          <Text style={styles.navBtnText}>🏠</Text>
+        <Pressable
+          style={styles.navBtn}
+          onPress={onHome}
+          accessibilityRole="button"
+          accessibilityLabel="Página inicial"
+        >
+          <Text style={styles.navBtnText}>⌂</Text>
         </Pressable>
-        <Pressable style={styles.navBtn} onPress={() => onBookmark?.()}>
-          <Text style={styles.navBtnText}>{isBookmarked ? '⭐' : '☆'}</Text>
+        <Pressable
+          style={styles.navBtn}
+          onPress={() => onBookmark?.()}
+          accessibilityRole="button"
+          accessibilityLabel={isBookmarked ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+          accessibilityState={{ selected: isBookmarked }}
+        >
+          <Text style={styles.navBtnText}>{isBookmarked ? '★' : '☆'}</Text>
         </Pressable>
-        <Pressable style={styles.tabsBtn} onPress={onToggleTabs}>
+        <Pressable
+          style={styles.tabsBtn}
+          onPress={onToggleTabs}
+          accessibilityRole="button"
+          accessibilityLabel={`${tabsCount} ${tabsCount === 1 ? 'aba' : 'abas'}, gerenciar abas`}
+        >
           <Text style={styles.tabsBtnText}>{tabsCount}</Text>
         </Pressable>
       </View>
@@ -57,8 +85,14 @@ export default function BrowserToolbar({
           style={styles.input}
           onSubmitEditing={onGo}
           returnKeyType="go"
+          accessibilityLabel="Pesquisar ou digitar endereço"
         />
-        <Pressable style={styles.goBtn} onPress={onGo}>
+        <Pressable
+          style={styles.goBtn}
+          onPress={onGo}
+          accessibilityRole="button"
+          accessibilityLabel="Ir para o endereço"
+        >
           <Text style={styles.goBtnText}>Ir</Text>
         </Pressable>
       </View>
@@ -68,7 +102,7 @@ export default function BrowserToolbar({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#1b1f27',
+    backgroundColor: darkTheme.surface,
     paddingTop: 4,
   },
   navRow: {
@@ -78,36 +112,37 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   navBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: '#2a2f38',
+    width: 44,
+    height: 44,
+    borderRadius: darkTheme.buttonRadius,
+    backgroundColor: darkTheme.surfaceLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   navBtnDisabled: {
-    opacity: 0.35,
+    backgroundColor: darkTheme.surface,
   },
   navBtnText: {
-    color: '#ffffff',
-    fontSize: 14,
+    color: darkTheme.text,
+    fontSize: 22,
   },
   navBtnTextDisabled: {
-    color: '#555',
+    color: darkTheme.textMuted,
   },
   tabsBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: '#2f6bff',
+    width: 44,
+    height: 44,
+    borderRadius: darkTheme.buttonRadius,
+    backgroundColor: darkTheme.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 'auto',
   },
   tabsBtnText: {
-    color: '#fff',
+    color: darkTheme.text,
     fontWeight: '700',
     fontSize: 12,
+    fontVariant: ['tabular-nums'],
   },
   urlRow: {
     flexDirection: 'row',
@@ -117,22 +152,25 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    backgroundColor: '#2a2f38',
-    borderRadius: 10,
-    color: '#ffffff',
+    minHeight: 44,
+    backgroundColor: darkTheme.surfaceLight,
+    borderRadius: darkTheme.inputRadius,
+    color: darkTheme.text,
     fontSize: 14,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   goBtn: {
-    backgroundColor: '#2f6bff',
-    borderRadius: 10,
-    paddingHorizontal: 14,
+    minWidth: 56,
+    minHeight: 44,
+    backgroundColor: darkTheme.primary,
+    borderRadius: darkTheme.buttonRadius,
+    paddingHorizontal: 16,
     justifyContent: 'center',
     alignItems: 'center',
   },
   goBtnText: {
-    color: '#fff',
+    color: darkTheme.text,
     fontWeight: '700',
   },
 });
