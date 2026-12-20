@@ -8,17 +8,23 @@ export default function BrowserToolbar({
   onBack,
   onForward,
   onReload,
-  onHome,
   canGoBack,
   canGoForward,
-  tabsCount,
   onToggleTabs,
-  onBookmark,
-  isBookmarked,
+  showTabs,
 }) {
   return (
     <View style={styles.container}>
       <View style={styles.navRow}>
+        <Pressable
+          style={[styles.navBtn, showTabs && styles.navBtnActive]}
+          onPress={onToggleTabs}
+          accessibilityRole="button"
+          accessibilityLabel={showTabs ? 'Fechar lista de abas' : 'Abrir lista de abas'}
+          accessibilityState={{ expanded: showTabs }}
+        >
+          <Text style={styles.navBtnText}>☰</Text>
+        </Pressable>
         <Pressable
           style={[styles.navBtn, !canGoBack && styles.navBtnDisabled]}
           onPress={onBack}
@@ -47,33 +53,6 @@ export default function BrowserToolbar({
         >
           <Text style={styles.navBtnText}>↻</Text>
         </Pressable>
-        <Pressable
-          style={styles.navBtn}
-          onPress={onHome}
-          accessibilityRole="button"
-          accessibilityLabel="Página inicial"
-        >
-          <Text style={styles.navBtnText}>⌂</Text>
-        </Pressable>
-        <Pressable
-          style={styles.navBtn}
-          onPress={() => onBookmark?.()}
-          accessibilityRole="button"
-          accessibilityLabel={isBookmarked ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-          accessibilityState={{ selected: isBookmarked }}
-        >
-          <Text style={styles.navBtnText}>{isBookmarked ? '★' : '☆'}</Text>
-        </Pressable>
-        <Pressable
-          style={styles.tabsBtn}
-          onPress={onToggleTabs}
-          accessibilityRole="button"
-          accessibilityLabel={`${tabsCount} ${tabsCount === 1 ? 'aba' : 'abas'}, gerenciar abas`}
-        >
-          <Text style={styles.tabsBtnText}>{tabsCount}</Text>
-        </Pressable>
-      </View>
-      <View style={styles.urlRow}>
         <TextInput
           value={address}
           onChangeText={setAddress}
@@ -81,20 +60,12 @@ export default function BrowserToolbar({
           placeholderTextColor="#8b8f98"
           autoCapitalize="none"
           autoCorrect={false}
-          keyboardType="url"
+          keyboardType="default"
           style={styles.input}
           onSubmitEditing={onGo}
           returnKeyType="go"
           accessibilityLabel="Pesquisar ou digitar endereço"
         />
-        <Pressable
-          style={styles.goBtn}
-          onPress={onGo}
-          accessibilityRole="button"
-          accessibilityLabel="Ir para o endereço"
-        >
-          <Text style={styles.goBtnText}>Ir</Text>
-        </Pressable>
       </View>
     </View>
   );
@@ -103,74 +74,43 @@ export default function BrowserToolbar({
 const styles = StyleSheet.create({
   container: {
     backgroundColor: darkTheme.surface,
-    paddingTop: 4,
+    paddingVertical: 6,
   },
   navRow: {
     flexDirection: 'row',
-    paddingHorizontal: 8,
-    paddingBottom: 4,
-    gap: 4,
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    gap: 2,
   },
   navBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: darkTheme.buttonRadius,
-    backgroundColor: darkTheme.surfaceLight,
+    width: 36,
+    height: 38,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  navBtnActive: {
+    backgroundColor: darkTheme.surfaceLight,
+  },
   navBtnDisabled: {
-    backgroundColor: darkTheme.surface,
+    opacity: 0.38,
   },
   navBtnText: {
     color: darkTheme.text,
-    fontSize: 22,
+    fontSize: 20,
   },
   navBtnTextDisabled: {
     color: darkTheme.textMuted,
   },
-  tabsBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: darkTheme.buttonRadius,
-    backgroundColor: darkTheme.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 'auto',
-  },
-  tabsBtnText: {
-    color: darkTheme.text,
-    fontWeight: '700',
-    fontSize: 12,
-    fontVariant: ['tabular-nums'],
-  },
-  urlRow: {
-    flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 8,
-    paddingBottom: 6,
-  },
   input: {
     flex: 1,
-    minHeight: 44,
+    minWidth: 0,
+    minHeight: 38,
     backgroundColor: darkTheme.surfaceLight,
-    borderRadius: darkTheme.inputRadius,
+    borderRadius: 8,
     color: darkTheme.text,
     fontSize: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  goBtn: {
-    minWidth: 56,
-    minHeight: 44,
-    backgroundColor: darkTheme.primary,
-    borderRadius: darkTheme.buttonRadius,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  goBtnText: {
-    color: darkTheme.text,
-    fontWeight: '700',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
   },
 });

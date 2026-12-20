@@ -20,6 +20,7 @@ export default function BrowserScreen() {
     tabs,
     activeTab,
     activeTabId,
+    closedTabs,
     showTabManager,
     addTab,
     closeTab,
@@ -138,20 +139,12 @@ export default function BrowserScreen() {
     webViewRef.current?.reload();
   }, []);
 
-  const handleHome = useCallback(() => {
-    const homeUrl = 'https://www.google.com';
-    updateTab({ url: homeUrl, title: 'Nova aba', videoLinks: [], detectedVideoUrl: null });
-    setAddress(homeUrl);
-    setShowOptions(false);
-  }, [updateTab]);
-
   const handleBookmarkToggle = useCallback(() => {
     if (!activeTab) return;
-    const nowBookmarked = toggleBookmark({
+    toggleBookmark({
       url: activeTab.url,
       title: activeTab.title,
     });
-    Alert.alert(nowBookmarked ? 'Favoritado' : 'Removido', nowBookmarked ? 'Página adicionada aos favoritos.' : 'Página removida dos favoritos.');
   }, [activeTab, toggleBookmark]);
 
   const handleFloatingPress = useCallback(async () => {
@@ -205,6 +198,14 @@ export default function BrowserScreen() {
     [videoInfo, activeTab?.detectedVideoUrl, addDownload, addItem]
   );
 
+  const handleWebViewError = useCallback(() => {
+    updateTab({ loading: false });
+    Alert.alert(
+      'Página indisponível',
+      'Não foi possível abrir esta página. Verifique o endereço e a conexão.'
+    );
+  }, [updateTab]);
+
   if (!activeTab) {
     return (
       <View style={styles.container}>
@@ -212,9 +213,23 @@ export default function BrowserScreen() {
           address={address}
           setAddress={setAddress}
           onGo={handleGo}
-          tabsCount={tabs.length}
           onToggleTabs={() => setShowTabManager(!showTabManager)}
+          showTabs={showTabManager}
         />
+        <View style={styles.browserRow}>
+          <TabManager
+            show={showTabManager}
+            tabs={tabs}
+            activeTabId={activeTabId}
+            onAddTab={addTab}
+            onSwitchTab={switchTab}
+            onCloseTab={closeTab}
+            onRestoreLast={restoreLastTab}
+            canRestore={closedTabs.length > 0}
+            onBookmark={handleBookmarkToggle}
+            isBookmarked={isBookmarked(activeTab?.url)}
+          />
+        </View>
       </View>
     );
   }
@@ -231,40 +246,41 @@ export default function BrowserScreen() {
         onBack={handleBack}
         onForward={handleForward}
         onReload={handleReload}
-        onHome={handleHome}
         canGoBack={canGoBack}
         canGoForward={canGoForward}
-        tabsCount={tabs.length}
         onToggleTabs={() => setShowTabManager(!showTabManager)}
-        onBookmark={handleBookmarkToggle}
-        isBookmarked={isBookmarked(activeTab.url)}
+        showTabs={showTabManager}
       />
 
-      <TabManager
-        show={showTabManager}
-        tabs={tabs}
-        activeTabId={activeTabId}
-        onAddTab={addTab}
-        onSwitchTab={switchTab}
-        onCloseTab={closeTab}
-        onRestoreLast={restoreLastTab}
-        canRestore={tabs.length < 10}
-      />
-
-      <View style={styles.webviewWrap}>
-        <WebView
-          ref={webViewRef}
-          key={activeTab.id}
-          source={{ uri: activeTab.url }}
-          style={styles.webview}
-          javaScriptEnabled
-          domStorageEnabled
-          mediaPlaybackRequiresUserAction={false}
-          allowsInlineMediaPlayback
-          injectedJavaScript={injectedJavaScript}
-          onMessage={handleWebViewMessage}
-          onNavigationStateChange={handleNavigationStateChange}
+      <View style={styles.browserRow}>
+        <TabManager
+          show={showTabManager}
+          tabs={tabs}
+          activeTabId={activeTabId}
+          onAddTab={addTab}
+          onSwitchTab={switchTab}
+          onCloseTab={closeTab}
+          onRestoreLast={restoreLastTab}
+          canRestore={closedTabs.length > 0}
+          onBookmark={handleBookmarkToggle}
+          isBookmarked={isBookmarked(activeTab.url)}
         />
+        <View style={styles.webviewWrap}>
+          <WebView
+            ref={webViewRef}
+            key={activeTab.id}
+            source={{ uri: activeTab.url }}
+            style={styles.webview}
+            javaScriptEnabled
+            domStorageEnabled
+            mediaPlaybackRequiresUserAction={false}
+            allowsInlineMediaPlayback
+            injectedJavaScript={injectedJavaScript}
+            onMessage={handleWebViewMessage}
+            onNavigationStateChange={handleNavigationStateChange}
+            onError={handleWebViewError}
+          />
+        </View>
       </View>
 
       <FloatingDownloadButton
@@ -289,8 +305,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#0f1115',
   },
+  browserRow: {
+    flex: 1,
+    flexDirection: 'row',
+    overflow: 'hidden',
+  },
   webviewWrap: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: '#11151c',
   },
   webview: {

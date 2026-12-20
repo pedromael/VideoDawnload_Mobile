@@ -33,8 +33,10 @@ function loadProjectModule(relativePath, mocks = {}) {
   return loadedModule.exports;
 }
 
-test('address handling accepts only valid HTTP(S) addresses', () => {
-  const { isValidHttpUrl, normalizeAddress } = loadProjectModule('src/utils/address.js');
+test('address handling distinguishes valid URLs from Google search queries', () => {
+  const { isLikelyUrl, isValidHttpUrl, normalizeAddress } = loadProjectModule(
+    'src/utils/address.js'
+  );
 
   assert.equal(isValidHttpUrl('https://example.com/video.mp4'), true);
   assert.equal(isValidHttpUrl('http://127.0.0.1:8080/video'), true);
@@ -42,10 +44,22 @@ test('address handling accepts only valid HTTP(S) addresses', () => {
   assert.equal(isValidHttpUrl('https://user:secret@example.com'), false);
   assert.equal(isValidHttpUrl('https://256.256.256.256'), false);
   assert.equal(normalizeAddress('example.com'), 'https://example.com');
+  assert.equal(normalizeAddress('https://github.com'), 'https://github.com');
+  assert.equal(normalizeAddress('news.example.com/article'), 'https://news.example.com/article');
   assert.equal(
-    normalizeAddress('cats and dogs'),
-    'https://www.google.com/search?q=cats%20and%20dogs'
+    normalizeAddress('42 school luanda'),
+    'https://www.google.com/search?q=42%20school%20luanda'
   );
+  assert.equal(
+    normalizeAddress('best programming languages 2026'),
+    'https://www.google.com/search?q=best%20programming%20languages%202026'
+  );
+  assert.equal(
+    normalizeAddress('cats & dogs?'),
+    'https://www.google.com/search?q=cats%20%26%20dogs%3F'
+  );
+  assert.equal(isLikelyUrl('github.com/path'), true);
+  assert.equal(isLikelyUrl('github'), false);
 });
 
 test('download URL filtering excludes non-HTTP and segmented streams', () => {
