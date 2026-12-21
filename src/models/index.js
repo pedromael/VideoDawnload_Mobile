@@ -1,6 +1,7 @@
 export const createTab = (url = 'https://www.google.com') => ({
   id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
   url,
+  sourceUrl: url,
   title: 'Nova aba',
   loading: false,
   canGoBack: false,

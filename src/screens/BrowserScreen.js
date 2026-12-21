@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { useTabs } from '../providers/TabsProvider';
@@ -14,6 +14,32 @@ import BrowserToolbar from '../components/BrowserToolbar';
 import TabManager from '../components/TabManager';
 import FloatingDownloadButton from '../components/FloatingDownloadButton';
 import DownloadOptionsSheet from '../components/DownloadOptionsSheet';
+
+function BrowserTab({ tab, isActive, onRef, onMessage, onNavigationStateChange, onError }) {
+  const source = useMemo(() => ({ uri: tab.sourceUrl || tab.url }), [tab.sourceUrl, tab.url]);
+  const setRef = useCallback((ref) => onRef(tab.id, ref), [onRef, tab.id]);
+
+  return (
+    <View
+      pointerEvents={isActive ? 'auto' : 'none'}
+      style={[styles.webviewLayer, isActive ? styles.webviewActive : styles.webviewInactive]}
+    >
+      <WebView
+        ref={setRef}
+        source={source}
+        style={styles.webview}
+        javaScriptEnabled
+        domStorageEnabled
+        mediaPlaybackRequiresUserAction={false}
+        allowsInlineMediaPlayback
+        injectedJavaScript={injectedJavaScript}
+        onMessage={(event) => onMessage(event, tab)}
+        onNavigationStateChange={(nav) => onNavigationStateChange(nav, tab)}
+        onError={() => onError(tab)}
+      />
+    </View>
+  );
+}
 
 export default function BrowserScreen() {
   const {
@@ -34,7 +60,7 @@ export default function BrowserScreen() {
   const { isBookmarked, toggleBookmark } = useBookmarks();
   const { settings } = useSettings();
 
-  const webViewRef = useRef(null);
+  const webViewRefs = useRef({});
   const [address, setAddress] = useState('');
   const [showOptions, setShowOptions] = useState(false);
   const [isPreparingOptions, setIsPreparingOptions] = useState(false);
@@ -60,6 +86,7 @@ export default function BrowserScreen() {
     setAddress(normalized);
     updateTab({
       url: normalized,
+      sourceUrl: normalized,
       title: normalized,
       videoLinks: [],
       detectedVideoUrl: null,
@@ -75,32 +102,34 @@ export default function BrowserScreen() {
   }, [address, updateTab, addItem]);
 
   const handleNavigationStateChange = useCallback(
-    (nav) => {
+    (nav, tab) => {
       updateTab({
         url: nav.url,
-        title: nav.title || activeTab?.title,
+        title: nav.title || tab.title,
         canGoBack: nav.canGoBack,
         canGoForward: nav.canGoForward,
         loading: nav.loading,
-      });
-      setAddress(nav.url);
-      setCanGoBack(nav.canGoBack);
-      setCanGoForward(nav.canGoForward);
+      }, tab.id);
+      if (tab.id === activeTabId) {
+        setAddress(nav.url);
+        setCanGoBack(nav.canGoBack);
+        setCanGoForward(nav.canGoForward);
+      }
     },
-    [updateTab, activeTab?.title]
+    [updateTab, activeTabId]
   );
 
   const handleWebViewMessage = useCallback(
-    (event) => {
+    (event, tab) => {
       try {
         const data = JSON.parse(event.nativeEvent.data);
         if (data?.type === 'title') {
           const title = typeof data.payload === 'string' ? data.payload : '';
-          if (title) updateTab({ title });
+          if (title) updateTab({ title }, tab.id);
           return;
         }
         if (data?.type !== 'videos' || !Array.isArray(data.payload)) return;
-        const existing = activeTab?.videoLinks || [];
+        const existing = tab.videoLinks || [];
         const map = new Map(existing.map((item) => [item.url, item]));
         data.payload.forEach((item) => {
           if (!item?.url) return;
@@ -110,33 +139,41 @@ export default function BrowserScreen() {
         const merged = Array.from(map.values());
         updateTab({
           videoLinks: merged,
-          detectedVideoUrl: merged[merged.length - 1]?.url || activeTab?.detectedVideoUrl,
-        });
+          detectedVideoUrl: merged[merged.length - 1]?.url || tab.detectedVideoUrl,
+        }, tab.id);
         const lastVideo = data.payload[data.payload.length - 1];
         if (lastVideo?.url) {
           addItem({
             type: HISTORY_TYPES.VIDEO,
             url: lastVideo.url,
-            title: `Vídeo detectado: ${activeTab?.title || ''}`,
+            title: `Vídeo detectado: ${tab.title || ''}`,
           });
         }
       } catch {
         // ignore
       }
     },
-    [updateTab, addItem, activeTab?.title, activeTab?.videoLinks, activeTab?.detectedVideoUrl]
+    [updateTab, addItem]
   );
 
   const handleBack = useCallback(() => {
-    webViewRef.current?.goBack();
-  }, []);
+    webViewRefs.current[activeTabId]?.goBack();
+  }, [activeTabId]);
 
   const handleForward = useCallback(() => {
-    webViewRef.current?.goForward();
-  }, []);
+    webViewRefs.current[activeTabId]?.goForward();
+  }, [activeTabId]);
 
   const handleReload = useCallback(() => {
-    webViewRef.current?.reload();
+    webViewRefs.current[activeTabId]?.reload();
+  }, [activeTabId]);
+
+  const setWebViewRef = useCallback((tabId, ref) => {
+    if (ref) {
+      webViewRefs.current[tabId] = ref;
+    } else {
+      delete webViewRefs.current[tabId];
+    }
   }, []);
 
   const handleBookmarkToggle = useCallback(() => {
@@ -198,13 +235,18 @@ export default function BrowserScreen() {
     [videoInfo, activeTab?.detectedVideoUrl, addDownload, addItem]
   );
 
-  const handleWebViewError = useCallback(() => {
-    updateTab({ loading: false });
-    Alert.alert(
-      'Página indisponível',
-      'Não foi possível abrir esta página. Verifique o endereço e a conexão.'
-    );
-  }, [updateTab]);
+  const handleWebViewError = useCallback(
+    (tab) => {
+      updateTab({ loading: false }, tab.id);
+      if (tab.id === activeTabId) {
+        Alert.alert(
+          'Página indisponível',
+          'Não foi possível abrir esta página. Verifique o endereço e a conexão.'
+        );
+      }
+    },
+    [updateTab, activeTabId]
+  );
 
   if (!activeTab) {
     return (
@@ -217,6 +259,7 @@ export default function BrowserScreen() {
           showTabs={showTabManager}
         />
         <View style={styles.browserRow}>
+          <View style={styles.webviewWrap} />
           <TabManager
             show={showTabManager}
             tabs={tabs}
@@ -226,8 +269,6 @@ export default function BrowserScreen() {
             onCloseTab={closeTab}
             onRestoreLast={restoreLastTab}
             canRestore={closedTabs.length > 0}
-            onBookmark={handleBookmarkToggle}
-            isBookmarked={isBookmarked(activeTab?.url)}
           />
         </View>
       </View>
@@ -253,6 +294,19 @@ export default function BrowserScreen() {
       />
 
       <View style={styles.browserRow}>
+        <View style={styles.webviewWrap}>
+          {tabs.map((tab) => (
+            <BrowserTab
+              key={tab.id}
+              tab={tab}
+              isActive={tab.id === activeTabId}
+              onRef={setWebViewRef}
+              onMessage={handleWebViewMessage}
+              onNavigationStateChange={handleNavigationStateChange}
+              onError={handleWebViewError}
+            />
+          ))}
+        </View>
         <TabManager
           show={showTabManager}
           tabs={tabs}
@@ -265,22 +319,6 @@ export default function BrowserScreen() {
           onBookmark={handleBookmarkToggle}
           isBookmarked={isBookmarked(activeTab.url)}
         />
-        <View style={styles.webviewWrap}>
-          <WebView
-            ref={webViewRef}
-            key={activeTab.id}
-            source={{ uri: activeTab.url }}
-            style={styles.webview}
-            javaScriptEnabled
-            domStorageEnabled
-            mediaPlaybackRequiresUserAction={false}
-            allowsInlineMediaPlayback
-            injectedJavaScript={injectedJavaScript}
-            onMessage={handleWebViewMessage}
-            onNavigationStateChange={handleNavigationStateChange}
-            onError={handleWebViewError}
-          />
-        </View>
       </View>
 
       <FloatingDownloadButton
@@ -307,13 +345,25 @@ const styles = StyleSheet.create({
   },
   browserRow: {
     flex: 1,
-    flexDirection: 'row',
+    position: 'relative',
     overflow: 'hidden',
   },
   webviewWrap: {
     flex: 1,
-    minWidth: 0,
+    position: 'relative',
     backgroundColor: '#11151c',
+  },
+  webviewLayer: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: '#11151c',
+  },
+  webviewActive: {
+    zIndex: 1,
+    opacity: 1,
+  },
+  webviewInactive: {
+    zIndex: 0,
+    opacity: 0,
   },
   webview: {
     flex: 1,
