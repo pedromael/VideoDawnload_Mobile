@@ -121,7 +121,12 @@ export default function TabManager({
 
 const styles = StyleSheet.create({
   container: {
-    flexShrink: 0,
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 5,
+    elevation: 5,
     overflow: 'hidden',
     backgroundColor: '#151922',
     borderRightWidth: StyleSheet.hairlineWidth,

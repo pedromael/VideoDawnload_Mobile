@@ -36,7 +36,18 @@ function AppContent() {
   return (
     <View style={styles.contentArea}>
       <View style={styles.pageWrap}>
-        <PageComponent />
+        <View
+          pointerEvents={appPage === 'browser' ? 'auto' : 'none'}
+          accessibilityElementsHidden={appPage !== 'browser'}
+          style={[styles.page, appPage === 'browser' ? styles.pageVisible : styles.pageHidden]}
+        >
+          <BrowserScreen />
+        </View>
+        {appPage !== 'browser' ? (
+          <View style={styles.page}>
+            <PageComponent />
+          </View>
+        ) : null}
       </View>
       <BottomNav
         appPage={appPage}
@@ -69,5 +80,14 @@ const styles = StyleSheet.create({
   },
   pageWrap: {
     flex: 1,
+  },
+  page: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  pageVisible: {
+    display: 'flex',
+  },
+  pageHidden: {
+    display: 'none',
   },
 });

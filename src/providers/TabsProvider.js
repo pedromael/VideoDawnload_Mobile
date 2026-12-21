@@ -84,7 +84,11 @@ export function TabsProvider({ children }) {
   useEffect(() => {
     storageService.tabs.load().then((saved) => {
       if (saved?.tabs?.length > 0) {
-        dispatch({ type: 'RESTORE', payload: saved });
+        const tabs = saved.tabs.map((tab) => ({
+          ...tab,
+          sourceUrl: tab.sourceUrl || tab.url,
+        }));
+        dispatch({ type: 'RESTORE', payload: { ...saved, tabs } });
       } else {
         dispatch({ type: 'ADD_TAB' });
       }

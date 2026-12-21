@@ -25,7 +25,32 @@ export default function HistoryScreen() {
     clearAll,
     toggleFavorite,
   } = useHistory();
-  const { updateTab, addTab, setShowTabManager } = useTabs();
+  const { tabs, activeTab, updateTab, addTab, switchTab, setShowTabManager } = useTabs();
+
+  const openUrl = useCallback(
+    (url, title) => {
+      const existingTab = tabs.find((tab) => tab.url === url);
+      if (existingTab) {
+        switchTab(existingTab.id);
+      } else if (activeTab) {
+        updateTab(
+          {
+            url,
+            sourceUrl: url,
+            title: title || url,
+            videoLinks: [],
+            detectedVideoUrl: null,
+            loading: true,
+          },
+          activeTab.id
+        );
+      } else {
+        addTab(url);
+      }
+      setShowTabManager(false);
+    },
+    [tabs, activeTab, updateTab, addTab, switchTab, setShowTabManager]
+  );
 
   const handlePress = useCallback(
     (item) => {
@@ -35,7 +60,7 @@ export default function HistoryScreen() {
           Alert.alert('Endereço inválido', 'Este item não pode ser aberto no navegador.');
           return;
         }
-        addTab(videoUrl);
+        openUrl(videoUrl, item.title);
         return;
       }
 
@@ -43,10 +68,9 @@ export default function HistoryScreen() {
         Alert.alert('Endereço inválido', 'Este item não pode ser aberto no navegador.');
         return;
       }
-      updateTab({ url: item.url, title: item.title });
-      setShowTabManager(false);
+      openUrl(item.url, item.title);
     },
-    [addTab, updateTab, setShowTabManager]
+    [openUrl]
   );
 
   const handleDelete = useCallback(
