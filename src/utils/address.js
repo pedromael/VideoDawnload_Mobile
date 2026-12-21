@@ -1,3 +1,5 @@
+import { SEARCH_ENGINE } from '../core/constants';
+
 export const isValidHttpUrl = (value) => {
   try {
     const url = new URL(value);
@@ -15,7 +17,15 @@ export const isValidHttpUrl = (value) => {
 export const isLikelyUrl = (value) => {
   if (!value || /\s/.test(value)) return false;
   const candidate = /^https?:\/\//i.test(value) ? value : `https://${value}`;
-  return isValidHttpUrl(candidate);
+  if (!isValidHttpUrl(candidate)) return false;
+
+  const hostname = new URL(candidate).hostname.toLowerCase();
+  if (hostname === 'localhost' || hostname.includes(':')) return true;
+  if (!hostname.includes('.')) return false;
+
+  return hostname
+    .split('.')
+    .every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label));
 };
 
 export const normalizeAddress = (raw) => {
@@ -25,7 +35,7 @@ export const normalizeAddress = (raw) => {
     if (/^https?:\/\//i.test(value)) return value;
     return `https://${value}`;
   }
-  return `https://www.google.com/search?q=${encodeURIComponent(value)}`;
+  return `${SEARCH_ENGINE}${encodeURIComponent(value)}`;
 };
 
 export const extractDomain = (url) => {

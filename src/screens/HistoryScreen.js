@@ -4,6 +4,7 @@ import { useHistory } from '../providers/HistoryProvider';
 import HistoryItem from '../history/HistoryItem';
 import EmptyState from '../components/EmptyState';
 import { useTabs } from '../providers/TabsProvider';
+import { isValidHttpUrl } from '../utils/address';
 
 const filterOptions = [
   { key: 'all', label: 'Tudo' },
@@ -28,15 +29,22 @@ export default function HistoryScreen() {
 
   const handlePress = useCallback(
     (item) => {
-      if (item.url) {
-        if (item.type === 'video' || item.type === 'download') {
-          const videoUrl = item.metadata?.url || item.url;
-          addTab(videoUrl);
-        } else {
-          updateTab({ url: item.url, title: item.title });
-          setShowTabManager(false);
+      if (item.type === 'video' || item.type === 'download') {
+        const videoUrl = item.metadata?.url || item.url;
+        if (!isValidHttpUrl(videoUrl)) {
+          Alert.alert('Endereço inválido', 'Este item não pode ser aberto no navegador.');
+          return;
         }
+        addTab(videoUrl);
+        return;
       }
+
+      if (!isValidHttpUrl(item.url)) {
+        Alert.alert('Endereço inválido', 'Este item não pode ser aberto no navegador.');
+        return;
+      }
+      updateTab({ url: item.url, title: item.title });
+      setShowTabManager(false);
     },
     [addTab, updateTab, setShowTabManager]
   );

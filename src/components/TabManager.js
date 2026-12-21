@@ -1,4 +1,7 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { darkTheme } from '../core/theme';
+import { extractDomain } from '../utils/address';
 
 export default function TabManager({
   show,
@@ -9,130 +12,218 @@ export default function TabManager({
   onCloseTab,
   onRestoreLast,
   canRestore,
+  onBookmark,
+  isBookmarked,
 }) {
-  if (!show) return null;
+  const width = useRef(new Animated.Value(show ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.timing(width, {
+      toValue: show ? 1 : 0,
+      duration: 180,
+      useNativeDriver: false,
+    }).start();
+  }, [show, width]);
 
   return (
-    <View style={styles.container}>
+    <Animated.View
+      pointerEvents={show ? 'auto' : 'none'}
+      accessibilityElementsHidden={!show}
+      style={[
+        styles.container,
+        {
+          width: width.interpolate({ inputRange: [0, 1], outputRange: [0, 160] }),
+          opacity: width.interpolate({ inputRange: [0, 1], outputRange: [0, 1] }),
+        },
+      ]}
+    >
       <View style={styles.header}>
-        <Text style={styles.title}>Abas ({tabs.length})</Text>
+        <Text style={styles.title}>Abas {tabs.length}</Text>
         <View style={styles.headerActions}>
           {canRestore ? (
-            <Pressable onPress={onRestoreLast} style={styles.restoreBtn}>
-              <Text style={styles.restoreText}>↩ Restaurar</Text>
+            <Pressable
+              onPress={onRestoreLast}
+              style={styles.actionBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Restaurar aba fechada"
+            >
+              <Text style={styles.actionText}>↶</Text>
             </Pressable>
           ) : null}
-          <Pressable onPress={onAddTab} style={styles.addBtn}>
-            <Text style={styles.addText}>+ Nova</Text>
+          <Pressable
+            onPress={onBookmark}
+            style={styles.actionBtn}
+            accessibilityRole="button"
+            accessibilityLabel={isBookmarked ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+            accessibilityState={{ selected: isBookmarked }}
+          >
+            <Text style={[styles.actionText, styles.bookmarkText]}>
+              {isBookmarked ? '★' : '☆'}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={onAddTab}
+            style={styles.actionBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Nova aba"
+          >
+            <Text style={styles.actionText}>+</Text>
           </Pressable>
         </View>
       </View>
       <FlatList
         data={tabs}
         keyExtractor={(item) => item.id}
-        horizontal
-        showsHorizontalScrollIndicator={false}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.list}
-        renderItem={({ item, index }) => (
-          <View style={[styles.chip, item.id === activeTabId && styles.chipActive]}>
-            <Pressable style={styles.chipMain} onPress={() => onSwitchTab(item.id)}>
-              <Text numberOfLines={1} style={styles.chipText}>
-                {item.title || `Aba ${index + 1}`}
-              </Text>
-            </Pressable>
-            <Pressable
-              style={styles.chipClose}
-              onPress={() => onCloseTab(item.id)}
-              disabled={tabs.length <= 1}
-            >
-              <Text style={[styles.chipCloseText, tabs.length <= 1 && styles.chipCloseDisabled]}>
-                ✕
-              </Text>
-            </Pressable>
-          </View>
-        )}
+        renderItem={({ item }) => {
+          const title = item.title || extractDomain(item.url) || 'Nova aba';
+          const icon = title.trim().charAt(0).toUpperCase() || '◉';
+          const isActive = item.id === activeTabId;
+
+          return (
+            <View style={[styles.tab, isActive && styles.tabActive]}>
+              <Pressable
+                style={styles.tabMain}
+                onPress={() => onSwitchTab(item.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`Abrir aba ${title}`}
+                accessibilityState={{ selected: isActive }}
+              >
+                <View style={[styles.pageIcon, isActive && styles.pageIconActive]}>
+                  <Text style={[styles.pageIconText, isActive && styles.pageIconTextActive]}>
+                    {icon}
+                  </Text>
+                </View>
+                <Text numberOfLines={2} style={[styles.tabText, isActive && styles.tabTextActive]}>
+                  {title}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={styles.closeBtn}
+                onPress={() => onCloseTab(item.id)}
+                disabled={tabs.length <= 1}
+                accessibilityRole="button"
+                accessibilityLabel={`Fechar aba ${title}`}
+                accessibilityState={{ disabled: tabs.length <= 1 }}
+              >
+                <Text style={[styles.closeText, tabs.length <= 1 && styles.closeDisabled]}>
+                  ×
+                </Text>
+              </Pressable>
+            </View>
+          );
+        }}
       />
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    flexShrink: 0,
+    overflow: 'hidden',
     backgroundColor: '#151922',
-    paddingBottom: 6,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: darkTheme.border,
   },
   header: {
+    minWidth: 160,
+    height: 44,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: darkTheme.border,
   },
   title: {
-    color: '#fff',
-    fontWeight: '700',
+    color: darkTheme.textSecondary,
+    fontWeight: '600',
     fontSize: 13,
   },
   headerActions: {
     flexDirection: 'row',
-    gap: 8,
     alignItems: 'center',
+    gap: 4,
   },
-  restoreBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+  actionBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  restoreText: {
-    color: '#93c5fd',
-    fontSize: 12,
-    fontWeight: '600',
+  actionText: {
+    color: darkTheme.text,
+    fontSize: 21,
   },
-  addBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    backgroundColor: '#2f6bff',
-    borderRadius: 6,
-  },
-  addText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 12,
+  bookmarkText: {
+    fontSize: 16,
   },
   list: {
-    paddingHorizontal: 8,
+    minWidth: 160,
+    paddingVertical: 6,
   },
-  chip: {
+  tab: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#2a2f38',
+    marginHorizontal: 6,
     borderRadius: 8,
-    marginRight: 6,
-    minWidth: 130,
-    maxWidth: 180,
   },
-  chipActive: {
-    borderWidth: 1,
-    borderColor: '#60a5fa',
+  tabActive: {
+    backgroundColor: '#242b38',
   },
-  chipMain: {
+  tabMain: {
     flex: 1,
-    paddingVertical: 6,
-    paddingLeft: 8,
-    paddingRight: 4,
+    minWidth: 0,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    paddingHorizontal: 8,
   },
-  chipText: {
-    color: '#fff',
-    fontSize: 11,
+  pageIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 7,
+    backgroundColor: '#2a2f38',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  chipClose: {
-    paddingHorizontal: 6,
-    paddingVertical: 6,
+  pageIconActive: {
+    backgroundColor: darkTheme.primary,
   },
-  chipCloseText: {
-    color: '#c8ced8',
-    fontSize: 10,
+  pageIconText: {
+    color: darkTheme.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
   },
-  chipCloseDisabled: {
-    opacity: 0.3,
+  pageIconTextActive: {
+    color: darkTheme.text,
+  },
+  tabText: {
+    flex: 1,
+    color: darkTheme.textMuted,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  tabTextActive: {
+    color: darkTheme.text,
+    fontWeight: '600',
+  },
+  closeBtn: {
+    width: 30,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeText: {
+    color: darkTheme.textMuted,
+    fontSize: 19,
+  },
+  closeDisabled: {
+    opacity: 0.35,
   },
 });
